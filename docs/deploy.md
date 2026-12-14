@@ -1,22 +1,20 @@
 # Deploying the live demo
 
-There are two ways to put the project online:
+There are three ways to put the project online:
 
-- **[Option A: free](#option-a-free-github-pages--hugging-face-space).** A static site on GitHub Pages plus a live Hugging Face Space. It costs nothing, and GitHub Actions keep both up to date.
-- **[Option B: your own server](#option-b-your-own-server).** One VPS runs everything behind Caddy, with the bigger 7B model and no sleeping.
+- **[Option A: free, GitHub Pages](#option-a-free-github-pages)** (recommended). A static copy of the dashboard, reports and recorded assistant answers, always on and rebuilt by GitHub Actions on every push.
+- **[Option B: your own server](#option-b-your-own-server).** One VPS runs everything live behind Caddy: Metabase, the assistant answering new questions, and the weekly reports. Oracle Cloud's Always Free ARM server (4 CPUs, 24 GB) is enough.
+- **[Option C: Hugging Face Space](#option-c-hugging-face-space-paid-plan)** (paid plan). The live stack in one container. Docker Spaces need a paid Hugging Face plan.
+
+Options B and C can sit alongside A: set `LIVE_DEMO_URL` and the static site links to the live version.
 
 ---
 
-# Option A: free (GitHub Pages + Hugging Face Space)
+# Option A: free (GitHub Pages)
 
-| | What visitors get | Notes |
-|---|---|---|
-| **GitHub Pages** `https://YOU.github.io/REPO/` | The dashboard with every tab and period, all 51 weekly reports, recorded assistant answers | Always on. The data is computed once per build, so the dashboard isn't live Metabase |
-| **Hugging Face Space** `https://YOU-SPACE.hf.space` | The real Metabase dashboard (`/dashboard/`), the assistant answering new questions (`/ask/`), weekly reports | Free CPU tier: sleeps after 48 hours idle and wakes in about three minutes. Answers take up to a minute. Uses `qwen2.5-coder:3b` (17/20) |
+Visitors get the dashboard (every tab and period), all 51 weekly reports and the assistant's recorded answers. The numbers are computed once per build, so this isn't live Metabase, and visitors can't ask new questions.
 
-The static site links to the Space, so visitors always get the fast version first.
-
-## A1. GitHub Pages
+## Set up
 
 1. Push the repository to GitHub.
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
@@ -29,55 +27,6 @@ The static site links to the Space, so visitors always get the fast version firs
 - **Assistant.** The answers in [`assistant/recorded_examples.json`](../assistant/recorded_examples.json). These are real model output; refresh them with `make record` while the stack is running.
 
 To preview locally: `make static`, then `python3 -m http.server -d _site 8080`.
-
-## A2. Hugging Face Space
-
-1. Create a free account at [huggingface.co](https://huggingface.co), then **New Space**: SDK **Docker**, template **Blank**, hardware **CPU basic (free)**, visibility **Public**.
-2. Create a token with **write** access (Settings → Access Tokens).
-3. Push the project to the Space:
-
-   ```bash
-   HF_TOKEN=hf_... hf_space/push.sh YOUR-USER/hospitality-intelligence
-   ```
-
-   Hugging Face builds the image (about ten minutes the first time). Follow it on the Space's **Logs** tab.
-4. Optional, in the Space's **Settings → Variables and secrets**:
-   - variable `REPO_URL`: link to your GitHub repo, shown on the landing page;
-   - variable `OLLAMA_MODEL`: another model to bake in. `qwen2.5-coder:7b` scores 20/20 but takes about twice as long per answer;
-   - secret `MB_ADMIN_PASSWORD`: lets you sign in to Metabase as `admin@example.com`. Without it the admin password is random and unknown, so nobody can change the demo.
-
-**How it works.** [`hf_space/Dockerfile`](../hf_space/Dockerfile) builds one image with Postgres 16, Java 21 and Metabase, Ollama (CPU libraries only) with the model already downloaded, the Python services and Caddy. On every start, [`hf_space/start.sh`](../hf_space/start.sh):
-
-1. Serves the landing page straight away.
-2. Creates the database from `sql/`, with random passwords.
-3. Starts Ollama, the assistant and Metabase.
-4. Builds the weekly reports and the dashboard, and points `/dashboard/` at the new public link.
-5. Asks the assistant one question, so its instructions are already cached when the first visitor arrives.
-
-Storage on the free tier is temporary, which is fine here: everything is rebuilt from the repository. Caddy is the only thing listening on port 7860:
-
-| Path | Goes to |
-|---|---|
-| `/` | Landing page |
-| `/dashboard/` | Redirect to the public Metabase dashboard (a "starting" page until it's ready) |
-| `/ask/` | The assistant |
-| `/reports/` | Weekly reports |
-| everything else | Metabase |
-
-To test the image locally with the free tier's limits:
-
-```bash
-docker build -f hf_space/Dockerfile -t hospitality-space .
-docker run --rm --cpus=2 --memory=16g -p 7860:7860 hospitality-space
-```
-
-## A3. Connect them
-
-1. In the GitHub repo, **Settings → Secrets and variables → Actions**:
-   - **Variables:** `LIVE_DEMO_URL` = `https://YOU-SPACE.hf.space` (adds "Open the live Metabase version" links to the static site), and `HF_SPACE` = `YOUR-USER/hospitality-intelligence`;
-   - **Secrets:** `HF_TOKEN` = your write token.
-2. Re-run **Publish demo site**. From now on every push to `main` rebuilds the static site, and [`space.yml`](../.github/workflows/space.yml) re-publishes the Space when the code it uses changes.
-3. Replace the `YOUR-USER` links at the top of the README.
 
 ---
 
@@ -164,3 +113,59 @@ Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `REPORT_FROM` and `R
 - **Public LLM endpoint:** the assistant is rate-limited per IP (`ASSISTANT_RATE_LIMIT`) and answers one question at a time, so a burst of traffic queues rather than overloading the server. Its database login is read-only with a 10 s timeout.
 - **Public dashboard:** the public link is read-only and shows only this dashboard. To revoke it, turn off public sharing in Metabase admin settings.
 - **Backups:** everything can be rebuilt from the repo, because the data is generated. Only the Metabase settings volume (`metabase_data`) holds state you might want to back up.
+
+---
+
+# Option C: Hugging Face Space (paid plan)
+
+Hugging Face no longer runs Docker Spaces on free accounts, so this needs a paid plan. It runs the same live stack as Option B in a single container, with `qwen2.5-coder:3b` (17/20). Spaces sleep when idle and take about three minutes to wake.
+
+## Set up
+
+1. Create an account (with a plan that allows Docker Spaces) at [huggingface.co](https://huggingface.co), then **New Space**: SDK **Docker**, template **Blank**, hardware **CPU basic**, visibility **Public**.
+2. Create a token with **write** access (Settings → Access Tokens).
+3. Push the project to the Space:
+
+   ```bash
+   HF_TOKEN=hf_... hf_space/push.sh YOUR-USER/hospitality-intelligence
+   ```
+
+   Hugging Face builds the image (about ten minutes the first time). Follow it on the Space's **Logs** tab.
+4. Optional, in the Space's **Settings → Variables and secrets**:
+   - variable `REPO_URL`: link to your GitHub repo, shown on the landing page;
+   - variable `OLLAMA_MODEL`: another model to bake in. `qwen2.5-coder:7b` scores 20/20 but takes about twice as long per answer;
+   - secret `MB_ADMIN_PASSWORD`: lets you sign in to Metabase as `admin@example.com`. Without it the admin password is random and unknown, so nobody can change the demo.
+
+**How it works.** [`hf_space/Dockerfile`](../hf_space/Dockerfile) builds one image with Postgres 16, Java 21 and Metabase, Ollama (CPU libraries only) with the model already downloaded, the Python services and Caddy. On every start, [`hf_space/start.sh`](../hf_space/start.sh):
+
+1. Serves the landing page straight away.
+2. Creates the database from `sql/`, with random passwords.
+3. Starts Ollama, the assistant and Metabase.
+4. Builds the weekly reports and the dashboard, and points `/dashboard/` at the new public link.
+5. Asks the assistant one question, so its instructions are already cached when the first visitor arrives.
+
+Space storage is temporary unless you pay for persistent storage, which is fine here: everything is rebuilt from the repository. Caddy is the only thing listening on port 7860:
+
+| Path | Goes to |
+|---|---|
+| `/` | Landing page |
+| `/dashboard/` | Redirect to the public Metabase dashboard (a "starting" page until it's ready) |
+| `/ask/` | The assistant |
+| `/reports/` | Weekly reports |
+| everything else | Metabase |
+
+To test the image locally on 2 CPUs and 16 GB (the basic CPU hardware):
+
+```bash
+docker build -f hf_space/Dockerfile -t hospitality-space .
+docker run --rm --cpus=2 --memory=16g -p 7860:7860 hospitality-space
+```
+
+## Keep it in sync and link it from the static site
+
+In the GitHub repo, **Settings → Secrets and variables → Actions**:
+
+- **Variables:** `HF_SPACE` = `YOUR-USER/hospitality-intelligence`, and `LIVE_DEMO_URL` = `https://YOUR-USER-hospitality-intelligence.hf.space`;
+- **Secrets:** `HF_TOKEN` = your write token.
+
+From then on [`space.yml`](../.github/workflows/space.yml) re-publishes the Space whenever the code it uses changes, and the static site shows "Open the live version" links.

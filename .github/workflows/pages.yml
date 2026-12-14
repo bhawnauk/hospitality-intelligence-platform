@@ -3,7 +3,8 @@
 #
 # One-time setup: Settings → Pages → Source: "GitHub Actions".
 # Optional repository variables (Settings → Secrets and variables → Actions → Variables):
-#   LIVE_DEMO_URL  URL of the Hugging Face Space, e.g. https://you-hospitality-intelligence.hf.space
+#   LIVE_DEMO_URL  only if you also run a live server (VPS or Hugging Face Space);
+#                  adds "Open the live version" links. Leave unset for a static-only demo.
 name: Publish demo site
 
 on:

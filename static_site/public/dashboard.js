@@ -2,7 +2,20 @@
 // data/dashboard.json holds the tabs and cards; data/<period>.json holds each
 // card's query result for that period, built by static_site/build.py.
 
-const PALETTE = ["#509EE3", "#88BF4D", "#A989C5", "#EF8C8C", "#F9D45C", "#F2A86F", "#98D9D9", "#7172AD"];
+// Heritage palette (navy, brass, burgundy, olive, plum, terracotta, slate, racing green),
+// checked for colour-blind separation and contrast against the card colour.
+const PALETTE = ["#225693", "#b48226", "#973242", "#808f3b", "#8c5087", "#bd6440", "#449dc7", "#227f53"];
+const INK = "#14213d", MUTED = "#6b655c", RULE = "#e2dacb", CARD = "#fffdf8";
+const SANS = "Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
+const SERIF = "'Libre Caslon Text', Baskerville, 'Times New Roman', serif";
+const BASE = {
+  color: PALETTE,
+  animation: !navigator.webdriver && !/Headless/.test(navigator.userAgent),
+  textStyle: { fontFamily: SANS, color: MUTED },
+};
+const TOOLTIP = { backgroundColor: CARD, borderColor: RULE, borderWidth: 1, padding: [8, 12],
+                  textStyle: { color: INK, fontFamily: SANS, fontSize: 12 },
+                  extraCssText: "border-radius:2px;box-shadow:0 8px 24px -12px rgba(20,33,61,.35);" };
 const state = { meta: null, data: null, tab: 0, period: "2025", charts: [] };
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -70,13 +83,15 @@ function renderPie(body, card, res) {
   const total = res.rows.reduce((a, r) => a + (r[mi] || 0), 0);
   const chart = echarts.init(body);
   chart.setOption({
-    color: PALETTE, animation: !navigator.webdriver && !/Headless/.test(navigator.userAgent),
-    tooltip: { trigger: "item", formatter: (p) => `${esc(p.name)}<br><b>${fmt(p.value, s)}</b> (${p.percent}%)` },
-    legend: { orient: "vertical", left: 8, top: "middle", textStyle: { fontSize: 12 } },
-    title: { text: fmt(total, s), subtext: "Total", left: "64%", top: "44%", textAlign: "center",
-             textStyle: { fontSize: 18, fontWeight: 700, color: "#2e353b" }, subtextStyle: { fontSize: 12 } },
+    ...BASE,
+    tooltip: { ...TOOLTIP, trigger: "item", formatter: (p) => `${esc(p.name)}<br><b>${fmt(p.value, s)}</b> (${p.percent}%)` },
+    legend: { orient: "vertical", left: 8, top: "middle", icon: "rect", itemWidth: 10, itemHeight: 10, itemGap: 12, textStyle: { fontSize: 12, color: INK } },
+    title: { text: fmt(total, s), subtext: "TOTAL", left: "64%", top: "44%", textAlign: "center",
+             textStyle: { fontFamily: SERIF, fontSize: 20, fontWeight: 400, color: INK },
+             subtextStyle: { fontSize: 10, color: MUTED, fontWeight: 600 } },
     series: [{ type: "pie", radius: ["48%", "78%"], center: ["64%", "52%"],
-               label: { position: "inside", formatter: (p) => p.percent >= 4 ? `${Math.round(p.percent * 10) / 10}%` : "", fontWeight: 600, color: "#2e353b" },
+               itemStyle: { borderColor: CARD, borderWidth: 2 },
+               label: { position: "inside", formatter: (p) => p.percent >= 4 ? `${Math.round(p.percent * 10) / 10}%` : "", fontWeight: 600, fontSize: 11, color: "#fff" },
                data: res.rows.map((r) => ({ name: r[di], value: r[mi] })) }],
   });
   return chart;
@@ -117,33 +132,40 @@ function renderXY(body, card, res) {
         yAxisIndex: conf.axis === "right" ? 1 : 0,
         data: res.rows.map((r) => r[idx(mcol)]),
         lineStyle: conf["line.style"] === "dashed" ? { type: "dashed", width: 2 } : { width: 2 },
-        showSymbol: conf["line.marker_enabled"] !== false,
+        showSymbol: conf["line.marker_enabled"] !== false, symbolSize: 7,
         label: viz["graph.show_values"] ? {
-          show: true, position: horizontal ? "right" : "top", fontSize: 11,
+          show: true, position: horizontal ? "right" : "top", fontSize: 10.5, color: INK,
           formatter: (p) => fmt(p.value, s),
         } : undefined,
+        labelLayout: { hideOverlap: true },
       };
     });
   }
 
   const rightAxis = series.some((s) => s.yAxisIndex === 1);
   const axisFmt = (i) => (v) => fmt(v, (series.find((s) => (s.yAxisIndex || 0) === i) || series[0]).fmt, true);
-  const valueAxis = (i) => ({ type: "value", axisLabel: { formatter: axisFmt(i), fontSize: 11 }, splitLine: { lineStyle: { color: "#eef0f2" } },
+  const valueAxis = (i) => ({ type: "value", axisLabel: { formatter: axisFmt(i), fontSize: 11, color: MUTED }, splitLine: { lineStyle: { color: "#efe9de" } },
                               ...(i === 0 && viz["graph.y_axis.auto_range"] === false ? { min: viz["graph.y_axis.min"], max: viz["graph.y_axis.max"] } : {}) });
-  const catAxis = { type: "category", data: categories.map(label), axisLabel: { fontSize: 11, hideOverlap: true }, axisTick: { show: false }, inverse: horizontal };
+  const catAxis = { type: "category", data: categories.map(label), axisLabel: { fontSize: 11, hideOverlap: true, color: horizontal ? INK : MUTED },
+                    axisTick: { show: false }, axisLine: { lineStyle: { color: "#b9ae9b" } }, inverse: horizontal };
+  const stacked = series.some((x) => x.stack);
+  // rounded data-ends, square at the baseline; a hairline of card colour between stacked segments
+  const barStyle = { borderRadius: stacked ? 0 : horizontal ? [0, 2, 2, 0] : [2, 2, 0, 0],
+                     ...(stacked ? { borderColor: CARD, borderWidth: 1 } : {}) };
 
   const chart = echarts.init(body);
   chart.setOption({
-    color: PALETTE, animation: !navigator.webdriver && !/Headless/.test(navigator.userAgent),
+    ...BASE,
     grid: { left: 8, right: horizontal && viz["graph.show_values"] ? 72 : rightAxis ? 8 : 24, top: series.length > 1 ? 34 : 14, bottom: 6, containLabel: true },
-    legend: series.length > 1 ? { top: 0, left: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 12 } } : undefined,
-    tooltip: { trigger: "axis", axisPointer: { type: "shadow" },
+    legend: series.length > 1 ? { top: 0, left: 0, icon: "rect", itemWidth: 10, itemHeight: 10, itemGap: 14, textStyle: { fontSize: 12, color: INK } } : undefined,
+    tooltip: { ...TOOLTIP, trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(168,123,44,.08)" } },
                valueFormatter: undefined,
                formatter: (ps) => `${esc(ps[0].name)}<br>` + ps.filter((p) => p.value !== null && p.value !== undefined)
                  .map((p) => `${p.marker}${esc(p.seriesName)}: <b>${fmt(p.value, series[p.seriesIndex].fmt)}</b>`).join("<br>") },
     xAxis: horizontal ? valueAxis(0) : catAxis,
     yAxis: horizontal ? catAxis : (rightAxis ? [valueAxis(0), valueAxis(1)] : valueAxis(0)),
-    series: series.map(({ fmt: _f, ...s }) => ({ ...s, barMaxWidth: horizontal ? 28 : 48, emphasis: { focus: "series" } })),
+    series: series.map(({ fmt: _f, ...s }) => ({ ...s, barMaxWidth: horizontal ? 26 : 44, emphasis: { focus: "series" },
+                                                 ...(s.type === "bar" ? { itemStyle: barStyle } : {}) })),
   });
   return chart;
 }

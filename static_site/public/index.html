@@ -5,52 +5,90 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hospitality Intelligence Platform – demo</title>
 <meta name="description" content="Where a restaurant spends its money and how to control it: dashboard, automated weekly reports and a self-hosted plain-English data assistant.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="top"><div class="inner">
-  <a class="brand" href="index.html">Hospitality Intelligence</a>
+<header class="top"><div class="inner">
+  <a class="brand" href="index.html"><span class="brand-mark">HI</span><span class="brand-name">Hospitality Intelligence<small>The London Table · 2025</small></span></a>
   <nav class="nav">
     <a href="dashboard.html">Dashboard</a>
     <a href="assistant.html">Ask the data</a>
     <a href="reports/">Weekly reports</a>
   </nav>
-  <span class="spacer"></span><span class="badge">Synthetic demo data</span>
-</div></div>
+  <span class="spacer"></span><span class="badge">Synthetic data</span>
+</div></header>
 <main class="page">
-  <div class="eyebrow">Hospitality Intelligence Platform · demo</div>
-  <h1>Where does a restaurant spend its money, and how can it control it?</h1>
-  <p class="lead">A year of sales, labour, purchasing and stock for <b>The London Table</b>, a fictional London restaurant, in a PostgreSQL warehouse, with three ways to use the data.</p>
+  <div class="eyebrow">Case study · Restaurant cost control</div>
+  <h1>Where does a restaurant spend its money, and how can it bring those costs under control?</h1>
+  <p class="lead">A year of sales, labour, purchasing and stock for <b>The London Table</b>, a fictional London restaurant, brought into one PostgreSQL warehouse and turned into a dashboard, an automated weekly report and a plain-English data assistant.</p>
+
+  <div class="figures">
+    <div class="figure">
+      <div class="num">29.4%<small>vs 32% target</small></div>
+      <div class="label">Labour back on target</div>
+      <p>Labour reached 41% of sales as the rota drifted from trade. A demand-led rota from 1 September brought it under target.</p>
+    </div>
+    <div class="figure">
+      <div class="num">£62k</div>
+      <div class="label">Over-purchasing</div>
+      <p>Stock bought but never sold or wasted in 2025: ordering to demand is the largest single saving.</p>
+    </div>
+    <div class="figure">
+      <div class="num">£6.2k</div>
+      <div class="label">Supplier premium</div>
+      <p>Paid above the cheapest supplier for the same products, while supplier prices rose 10% over the year.</p>
+    </div>
+  </div>
+
+  <div class="section-title"><h2>Explore the work</h2><span class="eyebrow">Three ways to use the data</span></div>
   <div class="grid3">
     <a class="tile" href="dashboard.html">
-      <h2>📊 Dashboard</h2>
-      <p>Six tabs: cost control, labour against target, sales, purchasing and stock, for any month or quarter.</p>
-      <span class="go">Open dashboard →</span>
+      <span class="numeral">I.</span>
+      <h2>Dashboard</h2>
+      <p>Six tabs covering cost control, labour against target, sales, purchasing and stock, for the full year or any month or quarter.</p>
+      <span class="go">Open the dashboard →</span>
     </a>
     <a class="tile" href="assistant.html">
-      <h2>💬 Ask the data</h2>
-      <p>A self-hosted LLM turns plain-English questions into read-only SQL. See real answers, or try it live.</p>
+      <span class="numeral">II.</span>
+      <h2>Ask the data</h2>
+      <p>A self-hosted language model turns plain-English questions into read-only SQL. Real recorded answers, with the query behind each one.</p>
       <span class="go">See the assistant →</span>
     </a>
     <a class="tile" href="reports/">
-      <h2>📬 Weekly reports</h2>
-      <p>An automated weekly cost report for every complete week of 2025: KPIs against target and exceptions to act on.</p>
-      <span class="go">Browse reports →</span>
+      <span class="numeral">III.</span>
+      <h2>Weekly reports</h2>
+      <p>The automated Monday report for every week of 2025: KPIs against target and the exceptions a manager should act on.</p>
+      <span class="go">Browse the reports →</span>
     </a>
   </div>
-  <div class="panel">
-    <h3>What the data shows (2025)</h3>
-    <ul>
-      <li>Labour cost rose from £5.0k to £7.9k a month as rota hours drifted away from trade. A demand-led rota from 1 September brought labour from 41% to <b>29% of sales, under the 32% target</b>.</li>
-      <li><b>£62k</b> of stock was bought but never sold or wasted. Ordering to demand is the biggest saving.</li>
-      <li><b>£6.2k</b> was paid above the cheapest supplier for the same products, and supplier prices rose 10% over the year.</li>
-    </ul>
+
+  <div class="section-title"><h2>How it is built</h2><span class="eyebrow">Open source, runs locally</span></div>
+  <div class="two-col">
+    <div class="panel" style="margin-top:0">
+      <h3>Approach</h3>
+      <ul>
+        <li>Star schema in PostgreSQL with reporting views for daily P&amp;L, labour against target and product unit cost.</li>
+        <li>Dashboard defined as code and built through the Metabase API; this site renders the same cards from the same SQL.</li>
+        <li>Assistant scored 20/20 on questions with known answers, with read-only access and every number checked.</li>
+      </ul>
+    </div>
+    <div class="panel" style="margin-top:0">
+      <h3>Technology</h3>
+      <ul class="stack">
+        <li>PostgreSQL</li><li>SQL</li><li>Metabase</li><li>Python</li><li>FastAPI</li><li>Ollama</li><li>Docker</li><li>GitHub Actions</li>
+      </ul>
+      <p class="muted" style="margin:16px 0 0;font-size:14px">All data is synthetic: every product, employee and supplier is invented.</p>
+    </div>
   </div>
+
   <div class="panel" id="live-panel" hidden>
     <h3>Live version</h3>
-    <p style="margin:0">The same platform runs live, with Metabase and the language model, on a free Hugging Face Space. It sleeps when idle and takes a few minutes to wake. <a id="live-link" href="#">Open the live demo →</a></p>
+    <p style="margin:0">The same platform runs live, with Metabase and the language model, on a demo server. If it has been idle it can take a few minutes to start. <a id="live-link" href="#">Open the live demo →</a></p>
   </div>
-  <footer class="site">This site is generated from the warehouse by <code>static_site/build.py</code>. <span id="repo"></span></footer>
+  <footer class="site"><span>Generated from the warehouse by <code>static_site/build.py</code>.</span><span id="repo"></span></footer>
 </main>
 <script>
 fetch("data/links.json").then(r => r.json()).then(l => {

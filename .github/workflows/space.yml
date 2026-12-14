@@ -1,4 +1,5 @@
-# Keeps the Hugging Face Space (the live Metabase + assistant demo) in step with main.
+# Optional: keeps a Hugging Face Space (live Metabase + assistant; needs a paid
+# Hugging Face plan for Docker Spaces) in step with main.
 #
 # One-time setup (Settings → Secrets and variables → Actions):
 #   secret   HF_TOKEN   a Hugging Face token with write access

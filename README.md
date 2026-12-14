@@ -12,7 +12,7 @@ This project answers that for a year of trading at *The London Table*, a fiction
 
 Everything runs with Docker Compose, and no data leaves the machine. Every product, employee and supplier is invented.
 
-**Live demo:** [dashboard, reports and recorded answers](https://YOUR-USER.github.io/hospitality-intelligence-platform/) (GitHub Pages, always on) · [live Metabase and assistant](https://YOUR-USER-hospitality-intelligence.hf.space) (Hugging Face Space, wakes in about three minutes)
+**Live demo:** [dashboard, weekly reports and recorded assistant answers](https://YOUR-USER.github.io/hospitality-intelligence-platform/) (GitHub Pages)
 
 ![Cost control tab of the dashboard](docs/images/cost_control.png)
 
@@ -191,18 +191,14 @@ For comparisons with a target, the prompt asks the model to compute the verdict 
 
 ## Deploying a live demo
 
-**Free (recommended):** two free hosts, both kept up to date by GitHub Actions.
+**Free: GitHub Pages.** A GitHub Actions workflow builds the database from `sql/`, then [`static_site/build.py`](static_site/build.py) runs every card in `dashboard_spec.py` for each period and draws the same tabs and layout with ECharts. Visitors get the full dashboard (every tab, every period), all 51 weekly reports and the assistant's recorded answers with their SQL. It's always on, loads instantly and is rebuilt on every push.
 
-| | Where | What visitors get |
-|---|---|---|
-| Static site | **GitHub Pages** | The full dashboard (every tab, every period), all 51 weekly reports and recorded assistant answers. Always on, loads instantly |
-| Live demo | **Hugging Face Space** (free CPU) | The real Metabase dashboard and the assistant answering new questions with `qwen2.5-coder:3b`. Sleeps when idle and takes about three minutes to wake |
+**Live (optional):** to let visitors use Metabase itself and ask the assistant new questions, run the stack on a server:
 
-The static site is built by [`static_site/build.py`](static_site/build.py), which runs every card in `dashboard_spec.py` for each period and draws the same layout with ECharts. The Space is a single container ([`hf_space/`](hf_space/)) running Postgres, Metabase, Ollama, the assistant and Caddy on one port.
+- **Your own server:** `make deploy HOST=root@<server-ip>` sets up everything on an Ubuntu VPS behind Caddy with automatic HTTPS, picking the 7B or 3B model to fit its memory. Oracle Cloud's Always Free ARM server (4 CPUs, 24 GB) is enough.
+- **Hugging Face Space:** [`hf_space/`](hf_space/) packs everything into one container. Docker Spaces need a paid Hugging Face plan.
 
-**Your own server:** `make deploy HOST=root@<server-ip>` sets up everything on an Ubuntu VPS behind Caddy with automatic HTTPS, picking the 7B or 3B model to fit its memory.
-
-Step-by-step guide for both: **[docs/deploy.md](docs/deploy.md)**.
+Step-by-step guide: **[docs/deploy.md](docs/deploy.md)**.
 
 ---
 
@@ -310,7 +306,7 @@ The first, simpler generator is kept in [`sql/archive/`](sql/archive/) for refer
 ├── assistant/                   # LLM assistant: API, SQL guard, answer check, eval, web page
 ├── reports/output/              # generated weekly reports (git-ignored)
 ├── static_site/                 # GitHub Pages build: precomputed dashboard, reports, recorded answers
-├── hf_space/                    # Hugging Face Space: one-container live demo + push script
+├── hf_space/                    # optional Hugging Face Space (paid plan): one-container live demo
 ├── .github/workflows/           # publish to GitHub Pages; sync the Space
 ├── deploy/                      # own server: Caddy, compose override, bootstrap script, landing page
 └── docs/                        # data dictionary, dashboard and deploy guides, screenshots

@@ -206,7 +206,14 @@ def change(cur, prev, is_pct=False):
     return f"{(cur - prev) / prev * 100:+.1f}%"
 
 
-GREEN, RED, GREY = "#1a7f37", "#cf222e", "#57606a"
+# House style shared with the demo site: navy ink, brass accents, warm paper.
+# Inline styles and Georgia keep it intact in email clients.
+GREEN, RED, GREY = "#1e6b45", "#9b2c2c", "#6b655c"
+INK, BRASS, RULE, PAPER, CARD = "#14213d", "#a87b2c", "#e2dacb", "#f6f2ea", "#fffdf8"
+SERIF = "Georgia,'Times New Roman',serif"
+SANS = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
+H2 = (f'style="font-family:{SERIF};font-weight:normal;font-size:19px;color:{INK};'
+      f'margin:28px 0 10px;padding-top:12px;border-top:1px solid {INK}"')
 
 
 def status(value, target):
@@ -217,10 +224,12 @@ def status(value, target):
     return f'<span style="color:{RED};font-weight:600">{(value - target) * 100:+.1f} pts over</span>'
 
 
-TABLE = 'style="border-collapse:collapse;width:100%;font-size:14px"'
-TH = 'style="text-align:left;padding:6px 8px;border-bottom:2px solid #d0d7de;color:#57606a;font-weight:600"'
-TD = 'style="padding:6px 8px;border-bottom:1px solid #eaeef2"'
-TDR = 'style="padding:6px 8px;border-bottom:1px solid #eaeef2;text-align:right"'
+TABLE = 'style="border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums"'
+TH = (f'style="text-align:left;padding:7px 8px;border-bottom:1px solid {INK};color:{GREY};font-weight:600;'
+      'font-size:10.5px;letter-spacing:.1em;text-transform:uppercase"')
+THR = TH.replace('text-align:left', 'text-align:right')
+TD = 'style="padding:7px 8px;border-bottom:1px solid #eee8dc"'
+TDR = 'style="padding:7px 8px;border-bottom:1px solid #eee8dc;text-align:right"'
 
 
 def bar(value, target, scale=0.6):
@@ -231,9 +240,9 @@ def bar(value, target, scale=0.6):
     mark = min(target / scale, 1) * 100
     colour = GREEN if value <= target else RED
     return (
-        '<div style="position:relative;height:10px;background:#eaeef2;border-radius:3px;width:160px">'
-        f'<div style="height:10px;width:{width:.0f}%;background:{colour};border-radius:3px"></div>'
-        f'<div style="position:absolute;top:-3px;left:{mark:.0f}%;width:2px;height:16px;background:#24292f"></div>'
+        '<div style="position:relative;height:8px;background:#ece5d8;width:160px">'
+        f'<div style="height:8px;width:{width:.0f}%;background:{colour}"></div>'
+        f'<div style="position:absolute;top:-4px;left:{mark:.0f}%;width:2px;height:16px;background:{INK}"></div>'
         "</div>"
     )
 
@@ -338,36 +347,39 @@ def build_report(conn, start, end):
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Weekly cost report – week ending {end:%d %b %Y}</title></head>
-<body style="margin:0;background:#f6f8fa;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#24292f">
-<div style="max-width:760px;margin:0 auto;padding:24px">
-<div style="background:#fff;border:1px solid #d0d7de;border-radius:8px;padding:24px">
-  <div style="color:#57606a;font-size:13px">The London Table · Weekly cost report</div>
-  <h1 style="margin:4px 0 2px;font-size:22px">Week of {start:%d %b} – {end:%d %b %Y}</h1>
-  <div style="color:#57606a;font-size:13px;margin-bottom:20px">
-    Compared with the previous week ({prev_start:%d %b} – {prev_end:%d %b}). Rota in force: <b>{phase}</b>.
+<body style="margin:0;background:{PAPER};font-family:{SANS};color:#2b2b2b">
+<div style="max-width:760px;margin:0 auto;padding:28px 20px">
+<div style="background:{INK};border-bottom:3px solid {BRASS};padding:18px 28px">
+  <div style="font-family:{SERIF};font-size:18px;color:#ffffff">The London Table</div>
+  <div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#c9b993;margin-top:4px">Weekly cost report</div>
+</div>
+<div style="background:{CARD};border:1px solid {RULE};border-top:0;padding:26px 28px 28px">
+  <h1 style="font-family:{SERIF};font-weight:normal;margin:0 0 6px;font-size:28px;color:{INK}">Week of {start:%d %b} – {end:%d %b %Y}</h1>
+  <div style="color:{GREY};font-size:13px">
+    Compared with the previous week ({prev_start:%d %b} – {prev_end:%d %b}). Rota in force: <b style="color:{INK}">{phase}</b>.
   </div>
 
-  <h2 style="font-size:16px;margin:20px 0 8px">Needs attention</h2>
-  <ul style="padding-left:20px;margin:0;font-size:14px;line-height:1.5">{alerts_html}</ul>
+  <h2 {H2}>Needs attention</h2>
+  <ul style="padding-left:20px;margin:0;font-size:14px;line-height:1.6">{alerts_html}</ul>
 
-  <h2 style="font-size:16px;margin:24px 0 8px">Headline figures</h2>
+  <h2 {H2}>Headline figures</h2>
   <table {TABLE}>
-    <tr><th {TH}>Metric</th><th {TH}>This week</th><th {TH}>Last week</th>
-        <th {TH}>Change</th><th {TH}>Target</th><th {TH}>Status</th></tr>
+    <tr><th {TH}>Metric</th><th {THR}>This week</th><th {THR}>Last week</th>
+        <th {THR}>Change</th><th {THR}>Target</th><th {TH}>Status</th></tr>
     {kpi_html}
   </table>
 
-  <h2 style="font-size:16px;margin:24px 0 8px">Labour by day</h2>
+  <h2 {H2}>Labour by day</h2>
   <table {TABLE}>
-    <tr><th {TH}>Day</th><th {TH}>Net sales</th><th {TH}>Hours</th>
-        <th {TH}>Labour cost</th><th {TH}>Labour %</th><th {TH}>vs target ({pct(lt)})</th></tr>
+    <tr><th {TH}>Day</th><th {THR}>Net sales</th><th {THR}>Hours</th>
+        <th {THR}>Labour cost</th><th {THR}>Labour %</th><th {TH}>vs target ({pct(lt)})</th></tr>
     {day_html}
   </table>
 
-  <h2 style="font-size:16px;margin:24px 0 8px">Events this week</h2>
-  <ul style="padding-left:20px;margin:0;font-size:14px">{events_html}</ul>
+  <h2 {H2}>Events this week</h2>
+  <ul style="padding-left:20px;margin:0;font-size:14px;line-height:1.6">{events_html}</ul>
 </div>
-<div style="color:#8c959f;font-size:12px;text-align:center;margin-top:12px">
+<div style="color:{GREY};font-size:11px;letter-spacing:.06em;text-align:center;margin-top:14px">
   Generated automatically on {generated} by reporting/weekly_report.py · synthetic demo data
 </div>
 </div></body></html>"""

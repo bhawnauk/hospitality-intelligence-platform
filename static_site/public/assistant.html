@@ -5,34 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ask the data – Hospitality Intelligence</title>
 <meta name="description" content="Where a restaurant spends its money and how to control it: dashboard, automated weekly reports and a self-hosted plain-English data assistant.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="top"><div class="inner">
-  <a class="brand" href="index.html">Hospitality Intelligence</a>
+<header class="top"><div class="inner">
+  <a class="brand" href="index.html"><span class="brand-mark">HI</span><span class="brand-name">Hospitality Intelligence<small>The London Table · 2025</small></span></a>
   <nav class="nav">
     <a href="dashboard.html">Dashboard</a>
     <a href="assistant.html" class="on">Ask the data</a>
     <a href="reports/">Weekly reports</a>
   </nav>
-  <span class="spacer"></span><span class="badge">Synthetic demo data</span>
-</div></div>
+  <span class="spacer"></span><span class="badge">Synthetic data</span>
+</div></header>
 <main class="page">
   <div class="eyebrow">Plain-English data assistant</div>
   <h1>Ask the data</h1>
   <p class="lead">Managers ask questions in plain English. A <b>self-hosted</b> language model writes one read-only SQL query, the database runs it with a read-only login, and every number in the answer is checked against the result.</p>
   <div class="panel" id="live-panel" hidden style="margin-top:0;margin-bottom:24px">
     <h3>Try it live</h3>
-    <p style="margin:0">The assistant runs on a free Hugging Face Space (it may take a few minutes to wake). <a id="live-link" href="#">Ask your own question →</a></p>
+    <p style="margin:0">The assistant also runs live on a demo server (if it has been idle it can take a few minutes to start). <a id="live-link" href="#">Ask your own question →</a></p>
   </div>
-  <h3 style="margin:0 0 4px">Recorded answers</h3>
-  <p class="muted" id="about" style="margin:0 0 16px">Loading…</p>
+  <div class="section-title" style="margin-top:8px"><h2>Recorded answers</h2><span class="eyebrow">Real model output</span></div>
+  <p class="muted" id="about" style="margin:0 0 22px">Loading…</p>
   <div id="list"></div>
 </main>
 <script>
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const num = (v) => typeof v !== "number" ? esc(v ?? "")
-  : v.toLocaleString("en-GB", Number.isInteger(v) ? {} : {minimumFractionDigits: 2, maximumFractionDigits: 2});
+// Money gets two decimals (9,513.50); percentages and counts keep their own precision.
+const num = (v, col = "") => typeof v !== "number" ? esc(v ?? "")
+  : v.toLocaleString("en-GB", Number.isInteger(v) || /pct|percent|%|hours|month|units/.test(col)
+      ? {maximumFractionDigits: 2} : {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const title = (c) => esc(c.replace(/_pct$/, " %").replace(/_/g, " "));
 fetch("data/links.json").then(r => r.json()).then(l => {
   if (l.live_assistant) { document.getElementById("live-panel").hidden = false; document.getElementById("live-link").href = l.live_assistant; }
 }).catch(() => {});
@@ -44,10 +50,10 @@ fetch("data/assistant_examples.json").then(r => r.json()).then(d => {
     <div class="qa">
       <div class="q">${esc(e.question)}</div>
       <div class="a">${esc(e.answer)}</div>
-      ${e.rows && e.rows.length ? `<div class="table"><table><thead><tr>${e.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>
-        <tbody>${e.rows.slice(0, 12).map(r => "<tr>" + r.map(v => `<td class="${typeof v === "number" ? "n" : ""}">${num(v)}</td>`).join("") + "</tr>").join("")}</tbody></table></div>` : ""}
+      ${e.rows && e.rows.length ? `<div class="table"><table><thead><tr>${e.columns.map(c => `<th>${title(c)}</th>`).join("")}</tr></thead>
+        <tbody>${e.rows.slice(0, 12).map(r => "<tr>" + r.map((v, i) => `<td class="${typeof v === "number" ? "n" : ""}">${num(v, e.columns[i])}</td>`).join("") + "</tr>").join("")}</tbody></table></div>` : ""}
       ${e.sql ? `<details><summary>SQL</summary><pre>${esc(e.sql)}</pre></details>` : ""}
-      <div class="meta">${e.refused ? "Refused: not a read-only question" : `${e.row_count} row(s) · ${e.seconds}s`}</div>
+      ${e.refused ? `<span class="refused">Refused · not a read-only question</span>` : `<div class="meta">${e.row_count} row${e.row_count === 1 ? "" : "s"} · answered in ${e.seconds}s</div>`}
     </div>`).join("");
 }).catch(() => { document.getElementById("about").textContent = "No recorded answers in this build."; });
 </script>
