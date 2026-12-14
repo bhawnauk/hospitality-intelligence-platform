@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the data – The London Table</title>
+<style>
+  :root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --bg:#f6f8fa; --accent:#0969da; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width:860px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  form { display:flex; gap:8px; }
+  input { flex:1; padding:12px 14px; font-size:16px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  input:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+  button { padding:0 18px; font-size:15px; font-weight:600; border:0; border-radius:8px; background:var(--fg); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 24px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:5px 12px; font-size:13px; cursor:pointer; color:var(--fg); }
+  .chip:hover { border-color:var(--accent); color:var(--accent); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+  .q { font-weight:600; margin-bottom:8px; }
+  .answer { font-size:16px; }
+  .meta { color:var(--muted); font-size:12px; margin-top:10px; }
+  details { margin-top:12px; }
+  summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  pre { background:var(--bg); border-radius:6px; padding:10px 12px; overflow:auto; font-size:12.5px; }
+  .tablewrap { max-height:320px; overflow:auto; margin-top:12px; border:1px solid var(--line); border-radius:6px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { padding:6px 10px; border-bottom:1px solid #eef1f4; text-align:left; white-space:nowrap; }
+  th { position:sticky; top:0; background:var(--bg); font-weight:600; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .error { color:#cf222e; }
+  .status { font-size:13px; color:var(--muted); margin-bottom:16px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#bf8700; margin-right:6px; }
+  .dot.ok { background:#1a7f37; }
+  footer { color:var(--muted); font-size:12px; margin-top:32px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ask the data</h1>
+  <p class="sub">Questions in plain English about sales, labour, suppliers and stock at <b>The London Table</b> (synthetic 2025 data). A self-hosted model writes the SQL and runs it read-only.</p>
+  <div class="status" id="status"><span class="dot"></span>Checking model…</div>
+
+  <form id="form">
+    <input id="question" maxlength="300" autocomplete="off" placeholder="e.g. Which supplier did we spend the most with?" required>
+    <button id="ask">Ask</button>
+  </form>
+  <div class="chips" id="chips"></div>
+
+  <div id="results"></div>
+
+  <footer>Answers come from a small language model, so check the SQL for anything important. Rate-limited demo.</footer>
+</main>
+
+<script>
+const EXAMPLES = [
+  "What was total net sales in 2025?",
+  "Which supplier did we spend the most with?",
+  "Labour % by month",
+  "Which 3 products have the most waste value?",
+  "Did the new rota bring labour back under target?",
+  "Which weekday has the worst labour percentage?",
+  "Which product did we over-purchase the most?",
+];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+for (const q of EXAMPLES) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = q;
+  b.onclick = () => { $("question").value = q; ask(q); };
+  $("chips").appendChild(b);
+}
+
+// A link like /?q=Which+supplier+costs+most asks that question on load.
+let pending = new URLSearchParams(location.search).get("q");
+
+async function checkHealth() {
+  try {
+    const h = await (await fetch("api/health")).json();
+    $("status").innerHTML = h.ready
+      ? `<span class="dot ok"></span>Model ready: ${esc(h.model)}`
+      : `<span class="dot"></span>Model ${esc(h.status)}…`;
+    if (!h.ready) return setTimeout(checkHealth, 5000);
+    if (pending) { $("question").value = pending; ask(pending); pending = null; }
+  } catch { setTimeout(checkHealth, 5000); }
+}
+checkHealth();
+
+function table(columns, rows) {
+  if (!rows.length) return "";
+  const head = columns.map((c) => `<th>${esc(c)}</th>`).join("");
+  const body = rows.map((r) => "<tr>" + r.map((v) =>
+    typeof v === "number"
+      ? `<td class="num">${v.toLocaleString("en-GB", {maximumFractionDigits: 2})}</td>`
+      : `<td>${esc(v ?? "")}</td>`).join("") + "</tr>").join("");
+  return `<div class="tablewrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+async function ask(question) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `<div class="q">${esc(question)}</div><div class="answer">Thinking…</div>`;
+  $("results").prepend(card);
+  $("ask").disabled = true;
+  // The model runs on CPU: show progress, since an answer can take up to a minute.
+  const started = Date.now();
+  const timer = setInterval(() => {
+    const s = Math.round((Date.now() - started) / 1000);
+    const a = card.querySelector(".answer");
+    if (a) a.textContent = `Thinking… ${s}s` + (s >= 10 ? " (on a CPU-only server this can take up to a minute)" : "");
+  }, 1000);
+  try {
+    const r = await fetch("api/ask", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({question}),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || "Something went wrong.");
+    card.innerHTML = `<div class="q">${esc(question)}</div>
+      <div class="answer">${esc(data.answer)}</div>
+      ${table(data.columns, data.rows)}
+      <details><summary>SQL</summary><pre>${esc(data.sql)}</pre></details>
+      <div class="meta">${data.row_count} row(s) · ${data.seconds}s</div>`;
+  } catch (e) {
+    card.querySelector(".answer").innerHTML = `<span class="error">${esc(e.message)}</span>`;
+  } finally {
+    clearInterval(timer);
+    $("ask").disabled = false;
+  }
+}
+
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("question").value.trim();
+  if (q) ask(q);
+});
+</script>
+</body>
+</html>

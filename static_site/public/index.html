@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospitality Intelligence Platform – demo</title>
+<meta name="description" content="Where a restaurant spends its money and how to control it: dashboard, automated weekly reports and a self-hosted plain-English data assistant.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="inner">
+  <a class="brand" href="index.html">Hospitality Intelligence</a>
+  <nav class="nav">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="assistant.html">Ask the data</a>
+    <a href="reports/">Weekly reports</a>
+  </nav>
+  <span class="spacer"></span><span class="badge">Synthetic demo data</span>
+</div></div>
+<main class="page">
+  <div class="eyebrow">Hospitality Intelligence Platform · demo</div>
+  <h1>Where does a restaurant spend its money, and how can it control it?</h1>
+  <p class="lead">A year of sales, labour, purchasing and stock for <b>The London Table</b>, a fictional London restaurant, in a PostgreSQL warehouse, with three ways to use the data.</p>
+  <div class="grid3">
+    <a class="tile" href="dashboard.html">
+      <h2>📊 Dashboard</h2>
+      <p>Six tabs: cost control, labour against target, sales, purchasing and stock, for any month or quarter.</p>
+      <span class="go">Open dashboard →</span>
+    </a>
+    <a class="tile" href="assistant.html">
+      <h2>💬 Ask the data</h2>
+      <p>A self-hosted LLM turns plain-English questions into read-only SQL. See real answers, or try it live.</p>
+      <span class="go">See the assistant →</span>
+    </a>
+    <a class="tile" href="reports/">
+      <h2>📬 Weekly reports</h2>
+      <p>An automated weekly cost report for every complete week of 2025: KPIs against target and exceptions to act on.</p>
+      <span class="go">Browse reports →</span>
+    </a>
+  </div>
+  <div class="panel">
+    <h3>What the data shows (2025)</h3>
+    <ul>
+      <li>Labour cost rose from £5.0k to £7.9k a month as rota hours drifted away from trade. A demand-led rota from 1 September brought labour from 41% to <b>29% of sales, under the 32% target</b>.</li>
+      <li><b>£62k</b> of stock was bought but never sold or wasted. Ordering to demand is the biggest saving.</li>
+      <li><b>£6.2k</b> was paid above the cheapest supplier for the same products, and supplier prices rose 10% over the year.</li>
+    </ul>
+  </div>
+  <div class="panel" id="live-panel" hidden>
+    <h3>Live version</h3>
+    <p style="margin:0">The same platform runs live, with Metabase and the language model, on a free Hugging Face Space. It sleeps when idle and takes a few minutes to wake. <a id="live-link" href="#">Open the live demo →</a></p>
+  </div>
+  <footer class="site">This site is generated from the warehouse by <code>static_site/build.py</code>. <span id="repo"></span></footer>
+</main>
+<script>
+fetch("data/links.json").then(r => r.json()).then(l => {
+  if (l.live_dashboard) { document.getElementById("live-panel").hidden = false;
+    document.getElementById("live-link").href = l.live_dashboard.replace(/\/dashboard$/, "/"); }
+  if (l.repo) document.getElementById("repo").innerHTML = `Source code: <a href="${l.repo}">${l.repo.replace(/^https?:\/\//, "")}</a>`;
+}).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# Production additions, layered on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d
+#
+# Adds Caddy as the only public entry point (ports 80/443, automatic HTTPS).
+# Postgres, Metabase and the assistant stay bound to 127.0.0.1, and Ollama
+# is never published, so the internet reaches them only through Caddy.
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env (e.g. 203-0-113-5.sslip.io)}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/site:/srv/site:ro
+      - ./reports/output:/srv/reports:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - metabase
+      - assistant
+
+  metabase:
+    environment:
+      MB_SITE_URL: https://dashboard.${DOMAIN}
+      MB_ANON_TRACKING_ENABLED: "false"
+
+  assistant:
+    command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--forwarded-allow-ips", "*"]
+
+volumes:
+  caddy_data:
+  caddy_config:

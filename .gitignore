@@ -1,0 +1,30 @@
+# Local configuration and secrets
+.env
+
+# Database dumps and backups (regenerate from sql/ instead)
+backups/
+*.dump
+*.backup
+*_backup*.sql
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Generated weekly reports
+reports/output/*
+!reports/output/.gitkeep
+
+# Written by deploy/bootstrap.sh on the server
+deploy/site/links.json
+
+# static site build output (make static)
+_site/

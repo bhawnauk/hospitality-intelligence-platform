@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard – Hospitality Intelligence</title>
+<meta name="description" content="Where a restaurant spends its money and how to control it: dashboard, automated weekly reports and a self-hosted plain-English data assistant.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="inner">
+  <a class="brand" href="index.html">Hospitality Intelligence</a>
+  <nav class="nav">
+    <a href="dashboard.html" class="on">Dashboard</a>
+    <a href="assistant.html">Ask the data</a>
+    <a href="reports/">Weekly reports</a>
+  </nav>
+  <span class="spacer"></span><span class="badge">Synthetic demo data</span>
+</div></div>
+<div class="dash-head">
+  <h1>Hospitality Intelligence – 2025</h1>
+  <div class="tabs"></div>
+  <div class="filters">
+    <label>Period <select id="period"></select></label>
+    <span id="live"></span>
+  </div>
+</div>
+<div id="grid"></div>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

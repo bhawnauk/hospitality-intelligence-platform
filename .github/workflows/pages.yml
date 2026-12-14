@@ -1,0 +1,80 @@
+# Builds the static demo (dashboard, weekly reports, recorded assistant answers)
+# from a fresh database and publishes it to GitHub Pages.
+#
+# One-time setup: Settings → Pages → Source: "GitHub Actions".
+# Optional repository variables (Settings → Secrets and variables → Actions → Variables):
+#   LIVE_DEMO_URL  URL of the Hugging Face Space, e.g. https://you-hospitality-intelligence.hf.space
+name: Publish demo site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_DB: hospitality
+          POSTGRES_USER: hospitality
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hospitality"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: hospitality
+      PGUSER: hospitality
+      PGPASSWORD: ci
+      POSTGRES_DB: hospitality
+      POSTGRES_USER: hospitality
+      READONLY_DB_PASSWORD: ci_readonly
+      LIVE_DEMO_URL: ${{ vars.LIVE_DEMO_URL }}
+      REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the database
+        run: |
+          for f in sql/*.sql; do
+            echo "-> $f"
+            PGOPTIONS=--client-min-messages=warning psql -q -v ON_ERROR_STOP=1 -f "$f" > /dev/null
+          done
+          bash sql/08_readonly_role.sh
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the site
+        run: |
+          pip install "psycopg[binary]==3.2.3" "tzdata==2024.2"
+          python static_site/build.py --out _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

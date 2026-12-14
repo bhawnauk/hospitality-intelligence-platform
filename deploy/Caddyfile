@@ -1,0 +1,44 @@
+# Public entry point. {$DOMAIN} is the base hostname, e.g. your-domain.com
+# or 203-0-113-5.sslip.io (sslip.io resolves to the IP inside the name, so no
+# DNS setup is needed). Caddy obtains and renews HTTPS certificates itself.
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# Landing page and the archive of weekly reports
+{$DOMAIN} {
+	import security_headers
+	encode gzip
+	handle_path /reports/* {
+		root * /srv/reports
+		file_server browse
+	}
+	handle {
+		root * /srv/site
+		file_server
+	}
+}
+
+# Metabase: visitors use the public dashboard link; admin pages need a login
+dashboard.{$DOMAIN} {
+	import security_headers
+	encode gzip
+	reverse_proxy metabase:3000
+}
+
+# Plain-English assistant (rate-limited in the app)
+ask.{$DOMAIN} {
+	import security_headers
+	encode gzip
+	reverse_proxy assistant:8000 {
+		transport http {
+			read_timeout 5m
+		}
+	}
+}

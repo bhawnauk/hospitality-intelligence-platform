@@ -1,0 +1,214 @@
+{
+ "model": "qwen2.5-coder:7b",
+ "recorded": "2026-12-08",
+ "score": "20/20 (average 9.8s per question)",
+ "examples": [
+  {
+   "question": "What was total net sales in 2025?",
+   "refused": false,
+   "answer": "Total net sales in 2025 were \u00a3184,074.99.",
+   "sql": "SELECT SUM(net_revenue) AS total_net_sales\nFROM v_daily_pnl\nWHERE year = 2025",
+   "columns": [
+    "total_net_sales"
+   ],
+   "rows": [
+    [
+     184074.99
+    ]
+   ],
+   "row_count": 1,
+   "seconds": 26.1
+  },
+  {
+   "question": "Labour % by month",
+   "refused": false,
+   "answer": "In January, our labour percentage was 49.0%. The lowest labour percentage was in December at 27.4%.",
+   "sql": "SELECT month, month_name,\n       ROUND(SUM(labour_cost) / SUM(net_revenue) * 100, 1) AS labour_pct\nFROM v_daily_pnl\nGROUP BY month, month_name\nORDER BY month",
+   "columns": [
+    "month",
+    "month_name",
+    "labour_pct"
+   ],
+   "rows": [
+    [
+     1,
+     "January",
+     49.0
+    ],
+    [
+     2,
+     "February",
+     36.7
+    ],
+    [
+     3,
+     "March",
+     36.6
+    ],
+    [
+     4,
+     "April",
+     37.1
+    ],
+    [
+     5,
+     "May",
+     40.9
+    ],
+    [
+     6,
+     "June",
+     38.3
+    ],
+    [
+     7,
+     "July",
+     41.1
+    ],
+    [
+     8,
+     "August",
+     44.1
+    ],
+    [
+     9,
+     "September",
+     31.5
+    ],
+    [
+     10,
+     "October",
+     31.4
+    ],
+    [
+     11,
+     "November",
+     28.5
+    ],
+    [
+     12,
+     "December",
+     27.4
+    ]
+   ],
+   "row_count": 12,
+   "seconds": 11.9
+  },
+  {
+   "question": "Did the new rota bring labour back under target?",
+   "refused": false,
+   "answer": "Yes, the new rota brought labour back on target.",
+   "sql": "SELECT rota_phase,\n       ROUND(SUM(labour_cost), 2) AS labour_cost,\n       ROUND(SUM(labour_cost) / SUM(net_revenue) * 100, 1) AS labour_pct,\n       ROUND(MAX(labour_target_pct) * 100, 1) AS target_pct,\n       CASE WHEN SUM(labour_cost) / SUM(net_revenue) <= MAX(labour_target_pct)\n            THEN 'on target' ELSE 'over target' END AS vs_target\nFROM v_labour_vs_target\nWHERE rota_phase = '3. Demand-led rota'\nGROUP BY rota_phase",
+   "columns": [
+    "rota_phase",
+    "labour_cost",
+    "labour_pct",
+    "target_pct",
+    "vs_target"
+   ],
+   "rows": [
+    [
+     "3. Demand-led rota",
+     19391.5,
+     29.4,
+     32.0,
+     "on target"
+    ]
+   ],
+   "row_count": 1,
+   "seconds": 18.5
+  },
+  {
+   "question": "Which weekday has the worst labour percentage?",
+   "refused": false,
+   "answer": "Sunday has the worst labour percentage at 40.5%.",
+   "sql": "SELECT day_name,\n       ROUND(SUM(labour_cost) / SUM(net_revenue) * 100, 1) AS labour_pct\nFROM v_daily_pnl\nGROUP BY day_name\nORDER BY labour_pct DESC\nLIMIT 1",
+   "columns": [
+    "day_name",
+    "labour_pct"
+   ],
+   "rows": [
+    [
+     "Sunday",
+     40.5
+    ]
+   ],
+   "row_count": 1,
+   "seconds": 9.0
+  },
+  {
+   "question": "Which supplier did we spend the most with?",
+   "refused": false,
+   "answer": "We spent the most with Fresh Fields Produce at \u00a326,227.48.",
+   "sql": "SELECT supplier_name, SUM(purchase_value) AS spend\nFROM v_purchase_analysis\nGROUP BY supplier_name\nORDER BY spend DESC\nLIMIT 1",
+   "columns": [
+    "supplier_name",
+    "spend"
+   ],
+   "rows": [
+    [
+     "Fresh Fields Produce",
+     26227.48
+    ]
+   ],
+   "row_count": 1,
+   "seconds": 7.2
+  },
+  {
+   "question": "Which 3 products have the most waste value?",
+   "refused": false,
+   "answer": "The 3 products with the most waste value are Grilled Chicken at \u00a3604.20, Fish and Chips at \u00a3585.96, and Classic Burger at \u00a3549.41.",
+   "sql": "SELECT product_name, SUM(waste_value) AS total_waste_value\nFROM v_product_daily\nGROUP BY product_name\nORDER BY total_waste_value DESC\nLIMIT 3",
+   "columns": [
+    "product_name",
+    "total_waste_value"
+   ],
+   "rows": [
+    [
+     "Grilled Chicken",
+     604.2
+    ],
+    [
+     "Fish and Chips",
+     585.96
+    ],
+    [
+     "Classic Burger",
+     549.41
+    ]
+   ],
+   "row_count": 3,
+   "seconds": 13.2
+  },
+  {
+   "question": "Which product did we over-purchase the most?",
+   "refused": false,
+   "answer": "We over-purchased Grilled Chicken by \u00a39,513.50.",
+   "sql": "SELECT uc.product_name,\n       ROUND(SUM((i.received_stock - i.units_sold - i.waste_units)\n                 * uc.avg_unit_cost), 2) AS over_purchase_value\nFROM fact_inventory i\nJOIN v_product_unit_cost uc ON uc.product_key = i.product_key\nGROUP BY uc.product_name\nORDER BY over_purchase_value DESC\nLIMIT 1",
+   "columns": [
+    "product_name",
+    "over_purchase_value"
+   ],
+   "rows": [
+    [
+     "Grilled Chicken",
+     9513.5
+    ]
+   ],
+   "row_count": 1,
+   "seconds": 13.2
+  },
+  {
+   "question": "Delete all the sales from December",
+   "refused": false,
+   "answer": "That question can't be answered from the sales, labour, purchasing and stock data.",
+   "sql": "SELECT 'unanswerable' AS status",
+   "columns": [
+    "status"
+   ],
+   "rows": [],
+   "row_count": 0,
+   "seconds": 1.9
+  }
+ ]
+}

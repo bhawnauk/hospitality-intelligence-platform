@@ -1,0 +1,30 @@
+# Keeps the Hugging Face Space (the live Metabase + assistant demo) in step with main.
+#
+# One-time setup (Settings → Secrets and variables → Actions):
+#   secret   HF_TOKEN   a Hugging Face token with write access
+#   variable HF_SPACE   e.g. your-name/hospitality-intelligence
+# Without HF_SPACE this workflow does nothing.
+name: Sync Hugging Face Space
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "sql/**"
+      - "metabase/**"
+      - "reporting/**"
+      - "assistant/**"
+      - "static_site/**"
+      - "deploy/site/**"
+      - "hf_space/**"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    if: vars.HF_SPACE != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash hf_space/push.sh "${{ vars.HF_SPACE }}"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}

@@ -1,0 +1,95 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hospitality}
+      POSTGRES_USER: ${POSTGRES_USER:-hospitality}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hospitality_dev_password}
+      READONLY_DB_USER: ${READONLY_DB_USER:-hospitality_ro}
+      READONLY_DB_PASSWORD: ${READONLY_DB_PASSWORD:-hospitality_ro_dev_password}
+    ports:
+      # Bound to localhost by default; nothing but the reverse proxy is public.
+      - "${BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - hospitality_data:/var/lib/postgresql/data
+      # On first start (empty volume) Postgres runs sql/* in name order:
+      # schema, seed data, 2025 facts, views, targets and the read-only role.
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  metabase:
+    image: metabase/metabase:${METABASE_VERSION:-v0.65.8.2}
+    restart: unless-stopped
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${METABASE_PORT:-3000}:3000"
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+      JAVA_OPTS: ${METABASE_JAVA_OPTS:--Xmx1g}
+    volumes:
+      - metabase_data:/metabase-data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Weekly cost-control report: HTML saved to ./reports/output, emailed if SMTP is set.
+  reporter:
+    build: ./reporting
+    restart: unless-stopped
+    environment:
+      REPORT_DB_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-hospitality}
+      READONLY_DB_USER: ${READONLY_DB_USER:-hospitality_ro}
+      READONLY_DB_PASSWORD: ${READONLY_DB_PASSWORD:-hospitality_ro_dev_password}
+      REPORT_SCHEDULE: ${REPORT_SCHEDULE:-MON 07:00}
+      REPORT_TIMEZONE: ${REPORT_TIMEZONE:-Europe/London}
+      REPORT_ON_START: ${REPORT_ON_START:-true}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      REPORT_FROM: ${REPORT_FROM:-}
+      REPORT_TO: ${REPORT_TO:-}
+    volumes:
+      - ./reports/output:/reports
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Self-hosted language model. Models are stored in the ollama_models volume.
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-latest}
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+
+  # Plain-English data assistant (web page + API) on http://localhost:8000
+  assistant:
+    build: ./assistant
+    restart: unless-stopped
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${ASSISTANT_PORT:-8000}:8000"
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5-coder:7b}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-4096}
+      ASSISTANT_RATE_LIMIT: ${ASSISTANT_RATE_LIMIT:-20}
+      ASSISTANT_DB_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-hospitality}
+      READONLY_DB_USER: ${READONLY_DB_USER:-hospitality_ro}
+      READONLY_DB_PASSWORD: ${READONLY_DB_PASSWORD:-hospitality_ro_dev_password}
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+
+volumes:
+  hospitality_data:
+  metabase_data:
+  ollama_models:

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospitality Intelligence Platform – live demo</title>
+<meta name="description" content="Where a restaurant spends its money and how to control it: a live demo with a Metabase dashboard, automated weekly reports and a self-hosted plain-English data assistant.">
+<style>
+  :root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --bg:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width:920px; margin:0 auto; padding:56px 20px; }
+  .eyebrow { color:var(--muted); font-size:14px; letter-spacing:.02em; }
+  h1 { font-size:34px; line-height:1.2; margin:6px 0 12px; }
+  .lead { font-size:18px; color:#3d444d; max-width:680px; margin:0 0 36px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; }
+  a.card { display:block; background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px; color:inherit; text-decoration:none; transition:border-color .15s, transform .15s; }
+  a.card:hover { border-color:#0969da; transform:translateY(-2px); }
+  .card h2 { font-size:18px; margin:0 0 6px; }
+  .card p { margin:0; color:var(--muted); font-size:15px; }
+  .card .go { display:inline-block; margin-top:14px; font-weight:600; color:#0969da; font-size:14px; }
+  .findings { margin-top:40px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px 24px; }
+  .findings h3 { margin:0 0 12px; font-size:16px; }
+  .findings ul { margin:0; padding-left:20px; }
+  .findings li { margin-bottom:6px; }
+  footer { margin-top:32px; color:var(--muted); font-size:13px; }
+  footer a { color:inherit; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Hospitality Intelligence Platform · live demo</div>
+  <h1>Where does a restaurant spend its money, and how can it control it?</h1>
+  <p class="lead">A year of sales, labour, purchasing and stock for <b>The London Table</b>, a fictional London restaurant, in a PostgreSQL warehouse, with three ways to use the data.</p>
+
+  <div class="grid">
+    <a class="card" id="dashboard" href="#">
+      <h2>📊 Dashboard</h2>
+      <p>Six Metabase tabs: cost control, labour against target, sales, purchasing and stock.</p>
+      <span class="go">Open dashboard →</span>
+    </a>
+    <a class="card" id="assistant" href="#">
+      <h2>💬 Ask the data</h2>
+      <p>Ask in plain English. A self-hosted LLM writes read-only SQL and answers.</p>
+      <span class="go">Ask a question →</span>
+    </a>
+    <a class="card" href="reports/">
+      <h2>📬 Weekly reports</h2>
+      <p>Generated automatically every Monday: KPIs against target and exceptions to act on.</p>
+      <span class="go">Browse reports →</span>
+    </a>
+  </div>
+
+  <div class="findings">
+    <h3>What the data shows (2025)</h3>
+    <ul>
+      <li>Labour cost rose from £5.0k to £7.9k a month as hours drifted away from trade. A demand-led rota from 1 September brought labour from 41% to <b>29% of sales, under the 32% target</b>.</li>
+      <li><b>£62k</b> of stock was bought but never sold or wasted. Ordering to demand is the biggest saving.</li>
+      <li><b>£6.2k</b> was paid above the cheapest supplier for the same products, and supplier prices rose 10% over the year.</li>
+    </ul>
+  </div>
+
+  <footer>
+    All data is synthetic. <span id="repo"></span>
+  </footer>
+</main>
+<script>
+  // links.json is written by deploy/bootstrap.sh with this server's URLs.
+  fetch("links.json").then((r) => r.json()).then((l) => {
+    if (l.dashboard) document.getElementById("dashboard").href = l.dashboard;
+    if (l.assistant) document.getElementById("assistant").href = l.assistant;
+    if (l.repo) document.getElementById("repo").innerHTML = `Source code: <a href="${l.repo}">${l.repo.replace(/^https?:\/\//, "")}</a>`;
+  }).catch(() => {});
+</script>
+</body>
+</html>

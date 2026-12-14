@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the data – Hospitality Intelligence</title>
+<meta name="description" content="Where a restaurant spends its money and how to control it: dashboard, automated weekly reports and a self-hosted plain-English data assistant.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="inner">
+  <a class="brand" href="index.html">Hospitality Intelligence</a>
+  <nav class="nav">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="assistant.html" class="on">Ask the data</a>
+    <a href="reports/">Weekly reports</a>
+  </nav>
+  <span class="spacer"></span><span class="badge">Synthetic demo data</span>
+</div></div>
+<main class="page">
+  <div class="eyebrow">Plain-English data assistant</div>
+  <h1>Ask the data</h1>
+  <p class="lead">Managers ask questions in plain English. A <b>self-hosted</b> language model writes one read-only SQL query, the database runs it with a read-only login, and every number in the answer is checked against the result.</p>
+  <div class="panel" id="live-panel" hidden style="margin-top:0;margin-bottom:24px">
+    <h3>Try it live</h3>
+    <p style="margin:0">The assistant runs on a free Hugging Face Space (it may take a few minutes to wake). <a id="live-link" href="#">Ask your own question →</a></p>
+  </div>
+  <h3 style="margin:0 0 4px">Recorded answers</h3>
+  <p class="muted" id="about" style="margin:0 0 16px">Loading…</p>
+  <div id="list"></div>
+</main>
+<script>
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (v) => typeof v !== "number" ? esc(v ?? "")
+  : v.toLocaleString("en-GB", Number.isInteger(v) ? {} : {minimumFractionDigits: 2, maximumFractionDigits: 2});
+fetch("data/links.json").then(r => r.json()).then(l => {
+  if (l.live_assistant) { document.getElementById("live-panel").hidden = false; document.getElementById("live-link").href = l.live_assistant; }
+}).catch(() => {});
+fetch("data/assistant_examples.json").then(r => r.json()).then(d => {
+  document.getElementById("about").innerHTML =
+    `Real output from <b>${esc(d.model)}</b>, recorded ${esc(d.recorded)} on a CPU-only machine. ` +
+    `Score on questions with known answers: <b>${d.score}</b>.`;
+  document.getElementById("list").innerHTML = d.examples.map(e => `
+    <div class="qa">
+      <div class="q">${esc(e.question)}</div>
+      <div class="a">${esc(e.answer)}</div>
+      ${e.rows && e.rows.length ? `<div class="table"><table><thead><tr>${e.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+        <tbody>${e.rows.slice(0, 12).map(r => "<tr>" + r.map(v => `<td class="${typeof v === "number" ? "n" : ""}">${num(v)}</td>`).join("") + "</tr>").join("")}</tbody></table></div>` : ""}
+      ${e.sql ? `<details><summary>SQL</summary><pre>${esc(e.sql)}</pre></details>` : ""}
+      <div class="meta">${e.refused ? "Refused: not a read-only question" : `${e.row_count} row(s) · ${e.seconds}s`}</div>
+    </div>`).join("");
+}).catch(() => { document.getElementById("about").textContent = "No recorded answers in this build."; });
+</script>
+</body>
+</html>

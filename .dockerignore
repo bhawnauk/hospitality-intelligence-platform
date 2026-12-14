@@ -1,0 +1,10 @@
+# Only hf_space/Dockerfile builds from the repository root.
+.git
+.github
+.env
+backups
+docs
+reports
+_site
+**/__pycache__
+assistant/recorded_examples.json

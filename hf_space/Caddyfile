@@ -1,0 +1,43 @@
+# One port (7860) for everything:
+#   /             landing page          /reports/   weekly reports
+#   /dashboard/   redirect to the public Metabase dashboard
+#   /ask/         the plain-English assistant
+#   anything else Metabase (public dashboard pages and their API calls)
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		# Only the Hugging Face proxy can reach this container, so its
+		# X-Forwarded-For carries the visitor's address (used for rate limits).
+		trusted_proxies static 0.0.0.0/0 ::/0
+	}
+}
+
+:7860 {
+	encode gzip
+
+	redir /ask /ask/
+	# links from the weekly-report pages, which are shared with the static site
+	redir /dashboard.html /dashboard/
+	redir /assistant.html /ask/
+	handle_path /ask/* {
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	@site path / /index.html /links.json /style.css /dashboard /dashboard/* /reports /reports/*
+	handle @site {
+		root * {$SITE_DIR}
+		file_server
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
